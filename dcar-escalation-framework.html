@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive Escalation Framework – SOC Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+      background: #0d0d0f;
+      color: #e8e8e8;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #151518; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+    button { font-family: inherit; }
+    pre { font-family: 'IBM Plex Mono', 'Courier New', monospace; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const TIERS = {
+      1: {
+        label: "Tier 1",
+        name: "Executive Alert",
+        urgency: "IMMEDIATE",
+        color: "#FF3B30",
+        bg: "#1a0a0a",
+        border: "#FF3B30",
+        description: "Confirmed threat, impact, or life-safety event. Notify within 15 minutes.",
+        criteria: [
+          "Confirmed injury, death, or mass casualty risk",
+          "Active threat to people or assets",
+          "Regulatory / law enforcement action underway",
+          "Confirmed attack or security breach with impact",
+          "Imminent natural disaster with employee exposure",
+        ],
+        to: "CSO, Regional VP, Exec Chain",
+        sla: "15 minutes",
+        subject: "⚠️ [EXEC ALERT – T1] {Event Type} | {Location} | {Date/Time UTC}",
+        body: `CLASSIFICATION: TIER 1 – EXECUTIVE ALERT
+REGION: {APAC / AMERICAS / EMEA}
+REPORTED BY: {Analyst Name}, {SOC Location}
+TIME OF NOTIFICATION: {HH:MM UTC}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SITUATION SUMMARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Event: {Brief description – what, where, when}
+Current Status: {Ongoing / Contained / Developing}
+Confirmed Impact: {Yes / No / Unknown}
+
+EMPLOYEE EXPOSURE
+Affected Sites / Locations: {List sites}
+Estimated Headcount at Risk: {Number or "Unknown"}
+Confirmed Injuries / Fatalities: {Yes / No / Number}
+
+ACTIONS TAKEN
+[ ] Everbridge AR activated
+[ ] RPS / Physical Security notified
+[ ] GSD / HR loop-in initiated
+[ ] Crisis Management Team notified
+[ ] Law Enforcement contacted
+
+NEXT UPDATE: {Time} UTC  |  WATCH OFFICER: {Name}`,
+      },
+      2: {
+        label: "Tier 2",
+        name: "Executive Awareness",
+        urgency: "PRIORITY",
+        color: "#FF9F0A",
+        bg: "#1a1100",
+        border: "#FF9F0A",
+        description: "High-visibility event with no confirmed impact yet. Notify within 60 minutes.",
+        criteria: [
+          "Earthquake 6.5+ magnitude near Accenture locations",
+          "Tsunami / volcano warning issued",
+          "Significant geopolitical escalation in employee-dense area",
+          "High-profile regulatory investigation (no action yet)",
+          "Civil unrest, protest, or political instability near sites",
+        ],
+        to: "CSO Notification List, RPS Lead, Regional Watch",
+        sla: "60 minutes",
+        subject: "🟡 [EXEC AWARENESS – T2] {Event Type} | {Location} | {Date/Time UTC}",
+        body: `CLASSIFICATION: TIER 2 – EXECUTIVE AWARENESS
+REGION: {APAC / AMERICAS / EMEA}
+REPORTED BY: {Analyst Name}, {SOC Location}
+TIME OF NOTIFICATION: {HH:MM UTC}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SITUATION OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Event: {Brief description – what, where, when}
+Current Status: {Monitoring / Developing / Stabilizing}
+Confirmed Impact to Accenture: NONE CONFIRMED AT THIS TIME
+
+PROXIMITY TO ACCENTURE
+Nearest Office(s): {Location name, distance}
+Estimated Headcount in Area: {Number or "Checking"}
+
+THREAT ASSESSMENT
+Likelihood of Impact Escalating: {Low / Medium / High}
+Basis: {1–2 sentences explaining your read}
+
+MONITORING POSTURE
+[ ] Everbridge geo-alert sent
+[ ] Regional awareness post published
+[ ] RPS notified for situational awareness
+[ ] Next check-in scheduled: {Time} UTC
+
+NEXT UPDATE: {Time} UTC  |  WATCH OFFICER: {Name}`,
+      },
+      3: {
+        label: "Tier 3",
+        name: "Operational Awareness",
+        urgency: "MONITOR",
+        color: "#30D158",
+        bg: "#001a0a",
+        border: "#30D158",
+        description: "Track and log. No executive notification required. Post to Teams channel.",
+        criteria: [
+          "Earthquake below threshold with no proximity concern",
+          "Regional weather event – monitoring only",
+          "Low-level civil disturbance, no Accenture exposure",
+          "Open-source intelligence flag for awareness",
+          "Routine passdown / shift handover item",
+        ],
+        to: "SOC Teams Channel, Shift Passdown",
+        sla: "End of shift / Passdown",
+        subject: "AWARENESS: {Event Type} | {Location} | {Date/Time UTC}",
+        body: `CLASSIFICATION: TIER 3 – OPERATIONAL AWARENESS
+REGION: {APAC / AMERICAS / EMEA}
+ANALYST: {Name} | SHIFT: {Time Range UTC}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EVENT SUMMARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Event: {Brief description}
+Location: {City, Country}
+Time: {HH:MM UTC}
+Source: {USGS / GDACS / Media / OSINT / Other}
+
+ACCENTURE RELEVANCE
+Nearest Site: {Location or "None within 100km"}
+Impact to Operations: None identified
+Employee Exposure: None confirmed
+
+DISPOSITION
+[ ] Logged in shift tracker
+[ ] Included in passdown
+[ ] No further action required at this time
+
+ANALYST NOTES: {Optional – anything oncoming shift should know}`,
+      },
+    };
+
+    const QUESTIONS = [
+      {
+        id: "life",
+        text: "Is there a confirmed or imminent threat to human life, safety, or Accenture people?",
+        yes: "T1", no: "q2",
+      },
+      {
+        id: "q2",
+        text: "Is there confirmed regulatory, law enforcement, or legal action directly involving Accenture?",
+        yes: "T1", no: "q3",
+      },
+      {
+        id: "q3",
+        text: "Is this a high-magnitude event (earthquake 6.5+, tsunami, volcano, major unrest) near Accenture locations?",
+        yes: "T2", no: "q4",
+      },
+      {
+        id: "q4",
+        text: "Would a senior leader reasonably want to know about this within the hour — even with no confirmed impact?",
+        yes: "T2", no: "T3",
+      },
+    ];
+
+    function App() {
+      const [tab, setTab] = useState("decide");
+      const [step, setStep] = useState(0);
+      const [result, setResult] = useState(null);
+      const [selectedTier, setSelectedTier] = useState(null);
+      const [copied, setCopied] = useState(false);
+
+      const currentQ = QUESTIONS[step];
+
+      function answer(val) {
+        const outcome = val === "yes" ? currentQ.yes : currentQ.no;
+        if (outcome.startsWith("T")) {
+          setResult(parseInt(outcome[1]));
+        } else {
+          const next = QUESTIONS.findIndex(q => q.id === outcome);
+          setStep(next);
+        }
+      }
+
+      function reset() {
+        setStep(0);
+        setResult(null);
+      }
+
+      function copyTemplate() {
+        const tier = TIERS[selectedTier || result];
+        const text = `TO: ${tier.to}\nSUBJECT: ${tier.subject}\n\n${tier.body}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          });
+        } else {
+          // Fallback for older browsers / SharePoint iframes
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        }
+      }
+
+      const s = {
+        page: {
+          minHeight: "100vh",
+          background: "#0d0d0f",
+          color: "#e8e8e8",
+        },
+        header: {
+          borderBottom: "1px solid #2a2a30",
+          padding: "18px 32px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          background: "#101013",
+          flexWrap: "wrap",
+          gap: 12,
+        },
+        logo: {
+          width: 36, height: 36,
+          background: "linear-gradient(135deg, #FF3B30, #FF9F0A)",
+          borderRadius: 8,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: 18, fontWeight: 700, flexShrink: 0,
+        },
+        content: {
+          maxWidth: 860,
+          margin: "0 auto",
+          padding: "32px 24px",
+        },
+      };
+
+      return (
+        <div style={s.page}>
+          {/* ── Header ── */}
+          <div style={s.header}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={s.logo}>⚑</div>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", color: "#fff" }}>
+                  EXECUTIVE ESCALATION FRAMEWORK
+                </div>
+                <div style={{ fontSize: 11, color: "#555", letterSpacing: "0.06em", marginTop: 2 }}>
+                  DCAR REPLACEMENT · APAC &amp; AMERICAS SOC
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              {["decide", "tiers", "reference"].map(t => (
+                <button key={t} onClick={() => setTab(t)} style={{
+                  padding: "6px 14px",
+                  borderRadius: 6,
+                  border: tab === t ? "1px solid #444" : "1px solid transparent",
+                  background: tab === t ? "#1e1e24" : "transparent",
+                  color: tab === t ? "#fff" : "#555",
+                  fontSize: 11, fontWeight: 700,
+                  letterSpacing: "0.07em",
+                  cursor: "pointer",
+                  textTransform: "uppercase",
+                  transition: "all 0.15s",
+                }}>{t}</button>
+              ))}
+            </div>
+          </div>
+
+          <div style={s.content}>
+
+            {/* ══════════════ DECIDE TAB ══════════════ */}
+            {tab === "decide" && (
+              <div>
+                <div style={{ marginBottom: 28 }}>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", marginBottom: 6 }}>
+                    Escalation Decision Guide
+                  </div>
+                  <div style={{ fontSize: 13, color: "#777", lineHeight: 1.6 }}>
+                    Answer 4 questions to find the correct tier and get a ready-to-send email template.
+                  </div>
+                </div>
+
+                {!result ? (
+                  <div>
+                    {/* Progress bar */}
+                    <div style={{ display: "flex", gap: 6, marginBottom: 28 }}>
+                      {QUESTIONS.map((_, i) => (
+                        <div key={i} style={{
+                          height: 3, flex: 1, borderRadius: 2,
+                          background: i <= step ? "#FF9F0A" : "#2a2a30",
+                          transition: "background 0.3s",
+                        }} />
+                      ))}
+                    </div>
+
+                    <div style={{
+                      background: "#151518",
+                      border: "1px solid #2a2a30",
+                      borderRadius: 12,
+                      padding: "32px",
+                    }}>
+                      <div style={{ fontSize: 11, color: "#555", letterSpacing: "0.1em", marginBottom: 12 }}>
+                        QUESTION {step + 1} OF {QUESTIONS.length}
+                      </div>
+                      <div style={{ fontSize: 17, fontWeight: 600, color: "#fff", lineHeight: 1.55, marginBottom: 32 }}>
+                        {currentQ.text}
+                      </div>
+                      <div style={{ display: "flex", gap: 12 }}>
+                        {["yes", "no"].map(v => (
+                          <button key={v} onClick={() => answer(v)} style={{
+                            flex: 1,
+                            padding: "14px",
+                            borderRadius: 8,
+                            border: v === "yes" ? "1px solid #FF3B30" : "1px solid #2a2a30",
+                            background: v === "yes" ? "rgba(255,59,48,0.08)" : "rgba(255,255,255,0.03)",
+                            color: v === "yes" ? "#FF3B30" : "#888",
+                            fontSize: 13, fontWeight: 700,
+                            letterSpacing: "0.08em",
+                            cursor: "pointer",
+                            textTransform: "uppercase",
+                            transition: "all 0.15s",
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.opacity = "0.8"}
+                          onMouseLeave={e => e.currentTarget.style.opacity = "1"}
+                          >
+                            {v === "yes" ? "✓  YES" : "✗  NO"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {step > 0 && (
+                      <button onClick={() => setStep(step - 1)} style={{
+                        marginTop: 14, background: "none", border: "none",
+                        color: "#444", fontSize: 12, cursor: "pointer",
+                        letterSpacing: "0.05em",
+                      }}>← BACK</button>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    {/* Result card */}
+                    <div style={{
+                      background: TIERS[result].bg,
+                      border: `1px solid ${TIERS[result].border}`,
+                      borderRadius: 12,
+                      padding: "26px 30px",
+                      marginBottom: 16,
+                    }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 12 }}>
+                        <div>
+                          <div style={{ fontSize: 11, letterSpacing: "0.1em", color: TIERS[result].color, marginBottom: 4 }}>
+                            ESCALATION REQUIRED
+                          </div>
+                          <div style={{ fontSize: 26, fontWeight: 800, color: "#fff" }}>
+                            {TIERS[result].label}: {TIERS[result].name}
+                          </div>
+                        </div>
+                        <div style={{
+                          padding: "8px 16px", borderRadius: 6,
+                          background: TIERS[result].color,
+                          color: "#000", fontSize: 11, fontWeight: 800,
+                          letterSpacing: "0.1em",
+                        }}>{TIERS[result].urgency}</div>
+                      </div>
+                      <div style={{ fontSize: 13, color: "#aaa", marginBottom: 16, lineHeight: 1.6 }}>
+                        {TIERS[result].description}
+                      </div>
+                      <div style={{ display: "flex", gap: 28, fontSize: 12, flexWrap: "wrap" }}>
+                        <div>
+                          <span style={{ color: "#444", marginRight: 8 }}>NOTIFY:</span>
+                          <span style={{ color: "#ddd" }}>{TIERS[result].to}</span>
+                        </div>
+                        <div>
+                          <span style={{ color: "#444", marginRight: 8 }}>SLA:</span>
+                          <span style={{ color: TIERS[result].color, fontWeight: 700 }}>{TIERS[result].sla}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Template box */}
+                    <TemplateBox tier={TIERS[result]} copied={copied} onCopy={copyTemplate} />
+
+                    <button onClick={reset} style={{
+                      marginTop: 16, padding: "10px 20px", borderRadius: 7,
+                      border: "1px solid #2a2a30", background: "#151518",
+                      color: "#888", fontSize: 12, fontWeight: 600,
+                      cursor: "pointer", letterSpacing: "0.05em",
+                    }}>← START OVER</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ══════════════ TIERS TAB ══════════════ */}
+            {tab === "tiers" && (
+              <div>
+                <div style={{ marginBottom: 28 }}>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", marginBottom: 6 }}>Escalation Tiers</div>
+                  <div style={{ fontSize: 13, color: "#777" }}>Select a tier to view criteria and email template.</div>
+                </div>
+
+                <div style={{ display: "flex", gap: 10, marginBottom: 24, flexWrap: "wrap" }}>
+                  {[1, 2, 3].map(n => (
+                    <button key={n} onClick={() => setSelectedTier(selectedTier === n ? null : n)} style={{
+                      flex: "1 1 160px",
+                      padding: "16px",
+                      borderRadius: 10,
+                      border: selectedTier === n ? `1px solid ${TIERS[n].color}` : "1px solid #2a2a30",
+                      background: selectedTier === n ? TIERS[n].bg : "#151518",
+                      cursor: "pointer",
+                      textAlign: "left",
+                      transition: "all 0.15s",
+                    }}>
+                      <div style={{ fontSize: 10, color: TIERS[n].color, letterSpacing: "0.08em", marginBottom: 4 }}>
+                        {TIERS[n].urgency}
+                      </div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{TIERS[n].label}</div>
+                      <div style={{ fontSize: 12, color: "#777", marginTop: 2 }}>{TIERS[n].name}</div>
+                    </button>
+                  ))}
+                </div>
+
+                {selectedTier && (
+                  <div>
+                    <div style={{
+                      background: "#151518",
+                      border: `1px solid ${TIERS[selectedTier].border}`,
+                      borderRadius: 12, padding: "24px", marginBottom: 16,
+                    }}>
+                      <div style={{ fontSize: 11, color: "#555", letterSpacing: "0.08em", marginBottom: 14 }}>
+                        TRIGGER CRITERIA
+                      </div>
+                      {TIERS[selectedTier].criteria.map((c, i) => (
+                        <div key={i} style={{
+                          display: "flex", gap: 12, alignItems: "flex-start",
+                          padding: "10px 0",
+                          borderBottom: i < TIERS[selectedTier].criteria.length - 1 ? "1px solid #1e1e24" : "none",
+                        }}>
+                          <div style={{
+                            width: 6, height: 6, borderRadius: "50%",
+                            background: TIERS[selectedTier].color,
+                            marginTop: 5, flexShrink: 0,
+                          }} />
+                          <div style={{ fontSize: 13, color: "#ccc", lineHeight: 1.5 }}>{c}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <TemplateBox tier={TIERS[selectedTier]} copied={copied} onCopy={copyTemplate} />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ══════════════ REFERENCE TAB ══════════════ */}
+            {tab === "reference" && (
+              <div>
+                <div style={{ marginBottom: 28 }}>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", marginBottom: 6 }}>Quick Reference</div>
+                  <div style={{ fontSize: 13, color: "#777" }}>Bookmark or print for shift use.</div>
+                </div>
+
+                {/* Formula */}
+                <div style={{
+                  background: "#151518", border: "1px solid #2a2a30",
+                  borderRadius: 12, padding: "24px", marginBottom: 16,
+                }}>
+                  <div style={{ fontSize: 11, color: "#555", letterSpacing: "0.08em", marginBottom: 16 }}>
+                    ESCALATION FORMULA
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    {["IMPACT", "PROXIMITY", "VISIBILITY", "CONFIDENCE"].map((f, i, arr) => (
+                      <div key={f} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <div style={{
+                          padding: "8px 14px", background: "#1e1e24",
+                          border: "1px solid #333", borderRadius: 6,
+                          fontSize: 12, fontWeight: 700, color: "#FF9F0A",
+                          letterSpacing: "0.06em",
+                        }}>{f}</div>
+                        {i < arr.length - 1 && (
+                          <div style={{ color: "#444", fontSize: 20, lineHeight: 1 }}>×</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 14, fontSize: 12, color: "#666", lineHeight: 1.7 }}>
+                    Use this as your mental model — not magnitude alone. A 5.8 earthquake 200m from an Accenture tower
+                    is a <span style={{ color: "#FF3B30", fontWeight: 600 }}>Tier 1</span>.
+                    A 7.2 in a remote ocean is a <span style={{ color: "#30D158", fontWeight: 600 }}>Tier 3</span>.
+                  </div>
+                </div>
+
+                {/* Comparison table */}
+                <div style={{
+                  background: "#151518", border: "1px solid #2a2a30",
+                  borderRadius: 12, overflow: "hidden", marginBottom: 16,
+                }}>
+                  <div style={{ padding: "14px 20px", borderBottom: "1px solid #2a2a30" }}>
+                    <div style={{ fontSize: 11, color: "#555", letterSpacing: "0.08em" }}>TIER COMPARISON</div>
+                  </div>
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                      <thead>
+                        <tr style={{ background: "#101013" }}>
+                          {["Tier", "Urgency", "Notify", "SLA", "Tool"].map(h => (
+                            <th key={h} style={{
+                              padding: "12px 16px", textAlign: "left",
+                              color: "#444", fontWeight: 700,
+                              letterSpacing: "0.07em", fontSize: 10,
+                              borderBottom: "1px solid #2a2a30",
+                            }}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[1, 2, 3].map(n => (
+                          <tr key={n} style={{ borderBottom: "1px solid #1a1a20" }}>
+                            <td style={{ padding: "14px 16px" }}>
+                              <span style={{ color: TIERS[n].color, fontWeight: 700 }}>{TIERS[n].label}</span>
+                              <span style={{ color: "#777", marginLeft: 8 }}>{TIERS[n].name}</span>
+                            </td>
+                            <td style={{ padding: "14px 16px" }}>
+                              <span style={{
+                                padding: "3px 8px", borderRadius: 4,
+                                background: TIERS[n].color + "22",
+                                color: TIERS[n].color, fontSize: 10,
+                                fontWeight: 700, letterSpacing: "0.06em",
+                              }}>{TIERS[n].urgency}</span>
+                            </td>
+                            <td style={{ padding: "14px 16px", color: "#999" }}>{TIERS[n].to}</td>
+                            <td style={{ padding: "14px 16px", color: TIERS[n].color, fontWeight: 600 }}>{TIERS[n].sla}</td>
+                            <td style={{ padding: "14px 16px", color: "#666" }}>
+                              {n === 1 ? "Executive Alert Email + Log" : n === 2 ? "CSO Notification + Log" : "Teams Channel + Passdown"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Regional notes */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
+                  {[
+                    {
+                      region: "AMERICAS", flag: "🌎",
+                      notes: [
+                        "Replaces informal CSO Notification template",
+                        "Tier 2 is the new standard for high-magnitude events",
+                        "All escalations must be logged in shift tracker",
+                      ],
+                    },
+                    {
+                      region: "APAC", flag: "🌏",
+                      notes: [
+                        "Replaces legacy DCAR SOP workflow",
+                        "Earthquake threshold: 6.5+ OR proximity-adjusted",
+                        "Tsunami / volcano warnings are always Tier 1 or Tier 2",
+                      ],
+                    },
+                  ].map(r => (
+                    <div key={r.region} style={{
+                      background: "#151518", border: "1px solid #2a2a30",
+                      borderRadius: 12, padding: "20px",
+                    }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#fff", marginBottom: 14 }}>
+                        {r.flag} {r.region}
+                      </div>
+                      {r.notes.map((note, i) => (
+                        <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginBottom: 10 }}>
+                          <div style={{ color: "#444", marginTop: 1, flexShrink: 0 }}>→</div>
+                          <div style={{ fontSize: 12, color: "#888", lineHeight: 1.6 }}>{note}</div>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Footer note */}
+                <div style={{
+                  marginTop: 24, padding: "16px 20px",
+                  background: "#101013", border: "1px solid #1e1e24",
+                  borderRadius: 10, fontSize: 11, color: "#444",
+                  lineHeight: 1.7,
+                }}>
+                  <span style={{ color: "#555", fontWeight: 600 }}>NOTE:</span> This framework replaces the DCAR SOP for APAC and AMERICAS SOC operations.
+                  All escalation decisions should be logged in the shift tracker regardless of tier.
+                  When in doubt, escalate up — not down.
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    /* ── Shared template component ── */
+    function TemplateBox({ tier, copied, onCopy }) {
+      return (
+        <div style={{
+          background: "#101013", border: "1px solid #2a2a30",
+          borderRadius: 12, overflow: "hidden",
+        }}>
+          <div style={{
+            padding: "12px 20px", borderBottom: "1px solid #2a2a30",
+            display: "flex", justifyContent: "space-between", alignItems: "center",
+          }}>
+            <div style={{ fontSize: 11, color: "#555", letterSpacing: "0.08em" }}>EMAIL TEMPLATE</div>
+            <button onClick={onCopy} style={{
+              padding: "5px 14px", borderRadius: 5,
+              border: "1px solid #2a2a30",
+              background: copied ? "rgba(48,209,88,0.1)" : "#1a1a20",
+              color: copied ? "#30D158" : "#888",
+              fontSize: 11, fontWeight: 700, cursor: "pointer",
+              letterSpacing: "0.05em", transition: "all 0.2s",
+            }}>{copied ? "✓ COPIED" : "COPY"}</button>
+          </div>
+          <div style={{ padding: "18px 20px" }}>
+            <div style={{ fontSize: 11, color: "#555", marginBottom: 4 }}>TO: {tier.to}</div>
+            <div style={{ fontSize: 11, color: "#666", marginBottom: 16 }}>SUBJECT: {tier.subject}</div>
+            <pre style={{
+              fontSize: 11, lineHeight: 1.75, color: "#bbb",
+              margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word",
+            }}>{tier.body}</pre>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
